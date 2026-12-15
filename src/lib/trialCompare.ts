@@ -20,6 +20,8 @@ export interface CompareTrial {
     masking?: string;
     timePerspective?: string;
   };
+  armGroups?: { label?: string; type?: string; description?: string; interventionNames?: string[] }[];
+  primaryOutcomes?: { measure?: string; description?: string; timeFrame?: string }[];
   interventions?: { type?: string; name?: string }[];
   eligibility?: { criteria?: string; sex?: string; minAge?: string; maxAge?: string; healthyVolunteers?: boolean };
   enrollment?: number | null;
@@ -33,7 +35,7 @@ export interface CompareTrial {
 }
 
 export type FieldKey =
-  | 'phase' | 'status' | 'sponsor' | 'intervention' | 'enrollment' | 'eligibility'
+  | 'phase' | 'status' | 'sponsor' | 'intervention' | 'arms' | 'primaryEndpoint' | 'enrollment' | 'eligibility'
   | 'age' | 'sex' | 'design' | 'startDate' | 'completionDate' | 'locations';
 
 export interface FieldDef {
@@ -47,10 +49,12 @@ export const COMPARE_FIELDS: FieldDef[] = [
   { key: 'status', label: 'Recruitment status', source: 'statusModule.overallStatus' },
   { key: 'sponsor', label: 'Lead sponsor', source: 'sponsorCollaboratorsModule.leadSponsor' },
   { key: 'intervention', label: 'Intervention', source: 'armsInterventionsModule.interventions' },
+  { key: 'arms', label: 'Study arms', source: 'armsInterventionsModule.armGroups' },
   { key: 'enrollment', label: 'Enrollment', source: 'designModule.enrollmentInfo' },
   { key: 'age', label: 'Age range', source: 'eligibilityModule.minimumAge / maximumAge' },
   { key: 'sex', label: 'Sex', source: 'eligibilityModule.sex' },
   { key: 'design', label: 'Study design', source: 'designModule.studyType / designInfo' },
+  { key: 'primaryEndpoint', label: 'Primary outcome (endpoint)', source: 'outcomesModule.primaryOutcomes.measure / timeFrame' },
   { key: 'startDate', label: 'Start date', source: 'statusModule.startDateStruct' },
   { key: 'completionDate', label: 'Completion date', source: 'statusModule.completionDateStruct' },
   { key: 'locations', label: 'Locations', source: 'contactsLocationsModule.locations' },
@@ -81,6 +85,16 @@ export function fieldValue(t: CompareTrial, key: FieldKey): string | null {
       const list = (t.interventions ?? []).filter((i) => i.name).map((i) => (i.type ? `${i.name} (${title(i.type)})` : i.name!));
       return list.length ? list.join('; ') : null;
     }
+    case 'arms': {
+      const groups = (t.armGroups ?? []).map((group) => {
+        const label = group.label?.trim();
+        const type = title(group.type);
+        const heading = label && type ? `${label} (${type})` : label || type;
+        const interventions = (group.interventionNames ?? []).map((name) => name.trim()).filter(Boolean);
+        return [heading, interventions.length ? `Interventions: ${interventions.join('; ')}` : ''].filter(Boolean).join('\n');
+      }).filter(Boolean);
+      return groups.length ? groups.join('\n\n') : null;
+    }
     case 'enrollment':
       if (t.enrollment == null) return null;
       return `${t.enrollment.toLocaleString('en-US')}${t.enrollmentType ? ` (${title(t.enrollmentType)})` : ''}`;
@@ -95,6 +109,13 @@ export function fieldValue(t: CompareTrial, key: FieldKey): string | null {
       const d = t.designInfo ?? {};
       const parts = [title(t.studyType), title(d.allocation), title(d.interventionModel || d.observationalModel), d.masking ? `Masking: ${title(d.masking)}` : '', title(d.primaryPurpose), title(d.timePerspective)].filter(Boolean);
       return parts.length ? parts.join(' · ') : null;
+    }
+    case 'primaryEndpoint': {
+      const outcomes = (t.primaryOutcomes ?? []).map((outcome) => [
+        outcome.measure?.trim(),
+        outcome.timeFrame?.trim() ? `Time frame: ${outcome.timeFrame.trim()}` : '',
+      ].filter(Boolean).join('\n')).filter(Boolean);
+      return outcomes.length ? outcomes.join('\n\n') : null;
     }
     case 'startDate': return t.startDate?.trim() || null;
     case 'completionDate': return t.completionDate?.trim() || null;

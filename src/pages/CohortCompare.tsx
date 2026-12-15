@@ -169,7 +169,7 @@ const CohortCompare = () => {
                                     <p className="mt-2 whitespace-pre-line text-[12px] max-h-80 overflow-y-auto">{v}</p>
                                   </details>
                                 ) : (
-                                  <span className="break-words">{v}</span>
+                                  <span className={`break-words ${f.key === 'arms' || f.key === 'primaryEndpoint' ? 'whitespace-pre-line' : ''}`}>{v}</span>
                                 )}
                               </td>
                             );

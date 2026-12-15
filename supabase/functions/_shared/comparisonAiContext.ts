@@ -23,7 +23,11 @@ type RegistryStudy = { protocolSection?: {
   designModule?: { phases?: string[]; studyType?: string; designInfo?: Record<string, unknown>; enrollmentInfo?: { count?: number; type?: string } };
   sponsorCollaboratorsModule?: { leadSponsor?: { name?: string } };
   conditionsModule?: { conditions?: string[] };
-  armsInterventionsModule?: { interventions?: { name?: string; type?: string }[] };
+  armsInterventionsModule?: {
+    interventions?: { name?: string; type?: string }[];
+    armGroups?: { label?: string; type?: string; description?: string; interventionNames?: string[] }[];
+  };
+  outcomesModule?: { primaryOutcomes?: { measure?: string; description?: string; timeFrame?: string }[] };
   eligibilityModule?: { sex?: string; minimumAge?: string; maximumAge?: string; eligibilityCriteria?: string };
   contactsLocationsModule?: { locations?: { country?: string; state?: string }[]; centralContacts?: unknown[] };
 } };
@@ -45,6 +49,17 @@ export function compactTrial(study: RegistryStudy) {
     sponsor: p.sponsorCollaboratorsModule?.leadSponsor?.name ?? null,
     conditions: p.conditionsModule?.conditions ?? [],
     interventions: (p.armsInterventionsModule?.interventions ?? []).slice(0, 20).map((i) => ({ name: text(i.name, 300), type: i.type })),
+    armGroups: (p.armsInterventionsModule?.armGroups ?? []).slice(0, 30).map((group) => ({
+      label: text(group.label, 300),
+      type: group.type ?? null,
+      description: text(group.description, 1200),
+      interventionNames: (group.interventionNames ?? []).slice(0, 20).map((name) => text(name, 300)),
+    })),
+    primaryOutcomes: (p.outcomesModule?.primaryOutcomes ?? []).slice(0, 30).map((outcome) => ({
+      measure: text(outcome.measure, 600),
+      description: text(outcome.description, 1800),
+      timeFrame: text(outcome.timeFrame, 600),
+    })),
     eligibility: { sex: p.eligibilityModule?.sex ?? null, minimumAge: p.eligibilityModule?.minimumAge ?? null, maximumAge: p.eligibilityModule?.maximumAge ?? null, criteria: text(p.eligibilityModule?.eligibilityCriteria, 6000) },
     listedSiteCount: locations.length || null,
     countries: [...new Set(locations.flatMap((l) => l.country ? [l.country] : []))],

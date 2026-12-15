@@ -17,6 +17,28 @@ describe('trial comparison values', () => {
   it('keeps missing fields empty instead of filling them', () => {
     expect(fieldValue({ nctId: 'NCT00000001' }, 'enrollment')).toBeNull();
     expect(fieldValue({ nctId: 'NCT00000001' }, 'age')).toBeNull();
+    expect(fieldValue({ nctId: 'NCT00000001' }, 'arms')).toBeNull();
+    expect(fieldValue({ nctId: 'NCT00000001' }, 'primaryEndpoint')).toBeNull();
+  });
+  it('shows STEP 1 study structure using the registered arm and primary outcome fields', () => {
+    // Source reviewed December 15, 2026:
+    // https://clinicaltrials.gov/study/NCT03548935
+    const step1 = {
+      nctId: 'NCT03548935',
+      studyType: 'INTERVENTIONAL',
+      designInfo: { allocation: 'RANDOMIZED', interventionModel: 'PARALLEL', primaryPurpose: 'TREATMENT', masking: 'QUADRUPLE' },
+      armGroups: [
+        { label: 'Semaglutide s.c. 2.4 mg once weekly', type: 'EXPERIMENTAL', interventionNames: ['Drug: Semaglutide'] },
+        { label: 'Semaglutide placebo', type: 'PLACEBO_COMPARATOR', interventionNames: ['Drug: Placebo (semaglutide)'] },
+      ],
+      primaryOutcomes: [
+        { measure: 'Change in Body Weight (%)', timeFrame: 'Baseline (week 0) to week 68' },
+        { measure: 'Participants Who Achieve 5 or More Percent Body Weight Reduction (Yes/no)', timeFrame: 'After week 68' },
+      ],
+    };
+    expect(fieldValue(step1, 'design')).toBe('Interventional · Randomized · Parallel · Masking: Quadruple · Treatment');
+    expect(fieldValue(step1, 'arms')).toBe('Semaglutide s.c. 2.4 mg once weekly (Experimental)\nInterventions: Drug: Semaglutide\n\nSemaglutide placebo (Placebo comparator)\nInterventions: Drug: Placebo (semaglutide)');
+    expect(fieldValue(step1, 'primaryEndpoint')).toBe('Change in Body Weight (%)\nTime frame: Baseline (week 0) to week 68\n\nParticipants Who Achieve 5 or More Percent Body Weight Reduction (Yes/no)\nTime frame: After week 68');
   });
   it('flags a difference when one trial is missing a value', () => {
     expect(fieldDiffers([{ nctId: 'a', enrollment: 100 }, { nctId: 'b' }], 'enrollment')).toBe(true);

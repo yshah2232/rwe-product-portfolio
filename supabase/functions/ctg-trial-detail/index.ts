@@ -71,6 +71,7 @@ Deno.serve(async (req) => {
     const design = ps.designModule ?? {};
     const cond = ps.conditionsModule ?? {};
     const arms = ps.armsInterventionsModule ?? {};
+    const outcomes = ps.outcomesModule ?? {};
     const sponsor = ps.sponsorCollaboratorsModule?.leadSponsor ?? {};
     const collaborators = ps.sponsorCollaboratorsModule?.collaborators ?? [];
     const elig = ps.eligibilityModule ?? {};
@@ -104,6 +105,17 @@ Deno.serve(async (req) => {
         type: i.type ?? "",
         name: i.name ?? "",
         description: i.description ?? "",
+      })),
+      armGroups: ((arms.armGroups ?? []) as any[]).map((group) => ({
+        label: group.label ?? "",
+        type: group.type ?? "",
+        description: group.description ?? "",
+        interventionNames: (group.interventionNames ?? []) as string[],
+      })),
+      primaryOutcomes: ((outcomes.primaryOutcomes ?? []) as any[]).map((outcome) => ({
+        measure: outcome.measure ?? "",
+        description: outcome.description ?? "",
+        timeFrame: outcome.timeFrame ?? "",
       })),
       eligibility: {
         criteria: elig.eligibilityCriteria ?? "",
