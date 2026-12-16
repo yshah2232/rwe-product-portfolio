@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
-import { COMPARE_FIELDS, fieldValue, fieldDiffers, type CompareTrial } from '@/lib/trialCompare';
+import { COMPARE_FIELDS, CONCISE_COMPARE_FIELDS, fieldValue, fieldDiffers, type CompareTrial } from '@/lib/trialCompare';
 import { populationPercent, reportInsights, type ReportPopulation } from '@/lib/reportContext';
 import { summarizeGeography } from '@/lib/trialGeography';
 
@@ -39,7 +39,7 @@ export async function buildComparisonReport(trials: CompareTrial[], population?:
   }).join('');
   const lines = (text: string, max: number, size = 10, face = font) => {
     const result: string[] = [];
-    for (const para of safe(text).split(/\r?\n/)) {
+    for (const para of text.split(/\r?\n/).map(safe)) {
       let line = '';
       for (const word of para.split(/\s+/)) {
         if (face.widthOfTextAtSize(`${line} ${word}`.trim(), size) > max && line) { result.push(line); line = ''; }
@@ -122,7 +122,7 @@ export async function buildComparisonReport(trials: CompareTrial[], population?:
     write(`https://clinicaltrials.gov/study/${trial.nctId}`, 9, font, blue);
   }
   y -= 4;
-  const fields = COMPARE_FIELDS.filter((f) => !['eligibility', 'locations'].includes(f.key));
+  const fields = CONCISE_COMPARE_FIELDS;
   const col = (width - 130) / trials.length;
   table(['Registry field', ...trials.map((t) => t.nctId)], fields.map((f) => [f.label, ...trials.map((t) => fieldValue(t, f.key) ?? 'Not reported')]), [130, ...trials.map(() => col)], fields.map((f) => fieldDiffers(trials, f.key)));
 

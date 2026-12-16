@@ -16,10 +16,12 @@ export function visibleCensusRows<T extends { state?: string; acs_year?: number 
   return rows.filter((row) => visible.some((v) => v.state === row.state && v.year === row.acs_year));
 }
 
-type RegistryStudy = { protocolSection?: {
+type RegistryStudy = {
+  hasResults?: boolean;
+  protocolSection?: {
   identificationModule?: { nctId?: string; briefTitle?: string };
   descriptionModule?: { briefSummary?: string };
-  statusModule?: { overallStatus?: string; lastUpdatePostDateStruct?: { date?: string } };
+  statusModule?: { overallStatus?: string; primaryCompletionDateStruct?: { date?: string }; lastUpdatePostDateStruct?: { date?: string } };
   designModule?: { phases?: string[]; studyType?: string; designInfo?: Record<string, unknown>; enrollmentInfo?: { count?: number; type?: string } };
   sponsorCollaboratorsModule?: { leadSponsor?: { name?: string } };
   conditionsModule?: { conditions?: string[] };
@@ -41,6 +43,8 @@ export function compactTrial(study: RegistryStudy) {
     title: text(p.identificationModule?.briefTitle),
     summary: text(p.descriptionModule?.briefSummary),
     status: p.statusModule?.overallStatus ?? null,
+    resultsPosted: typeof study.hasResults === 'boolean' ? study.hasResults : null,
+    primaryCompletionDate: p.statusModule?.primaryCompletionDateStruct?.date ?? null,
     lastUpdated: p.statusModule?.lastUpdatePostDateStruct?.date ?? null,
     phase: p.designModule?.phases ?? null,
     studyType: p.designModule?.studyType ?? null,

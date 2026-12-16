@@ -1,5 +1,5 @@
 import type { CompareTrial } from './trialCompare';
-import { COMPARE_FIELDS, fieldDiffers, fieldValue } from './trialCompare';
+import { CONCISE_COMPARE_FIELDS, fieldDiffers, fieldValue } from './trialCompare';
 import { summarizeGeography } from './trialGeography';
 
 export type AcsData = { total_population?: number | null; pop_hispanic?: number | null; pop_black_nh?: number | null; pop_asian_nh?: number | null; pop_age_65plus?: number | null; median_household_income?: number | null; source_url?: string; acs_year?: number };
@@ -8,7 +8,7 @@ export type ReportPopulation = { loading: boolean; rows: AcsRow[]; year?: number
 
 /** Deterministic observations only. Never an eligibility verdict or trial ranking. */
 export function reportInsights(trials: CompareTrial[]) {
-  const differences = COMPARE_FIELDS.filter((f) => !['eligibility', 'locations'].includes(f.key) && fieldDiffers(trials, f.key));
+  const differences = CONCISE_COMPARE_FIELDS.filter((f) => fieldDiffers(trials, f.key));
   const geo = summarizeGeography(trials);
   return {
     trialCount: trials.length,

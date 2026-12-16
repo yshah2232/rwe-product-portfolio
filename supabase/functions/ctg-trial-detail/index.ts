@@ -89,6 +89,7 @@ Deno.serve(async (req) => {
       detailedDescription: desc.detailedDescription ?? "",
       status: status.overallStatus ?? "",
       whyStopped: status.whyStopped ?? null,
+      resultsPosted: typeof study.hasResults === "boolean" ? study.hasResults : null,
       phase: (design.phases ?? []) as string[],
       studyType: design.studyType ?? "",
       designInfo: {

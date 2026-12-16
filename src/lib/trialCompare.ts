@@ -26,8 +26,11 @@ export interface CompareTrial {
   eligibility?: { criteria?: string; sex?: string; minAge?: string; maxAge?: string; healthyVolunteers?: boolean };
   enrollment?: number | null;
   enrollmentType?: string;
+  resultsPosted?: boolean | null;
   startDate?: string;
+  primaryCompletionDate?: string;
   completionDate?: string;
+  lastUpdatePostDate?: string;
   leadSponsor?: { name?: string; class?: string };
   locations?: { facility?: string; city?: string; state?: string; country?: string }[];
   countries?: string[];
@@ -35,8 +38,8 @@ export interface CompareTrial {
 }
 
 export type FieldKey =
-  | 'phase' | 'status' | 'sponsor' | 'intervention' | 'arms' | 'primaryEndpoint' | 'enrollment' | 'eligibility'
-  | 'age' | 'sex' | 'design' | 'startDate' | 'completionDate' | 'locations';
+  | 'phase' | 'status' | 'resultsPosted' | 'sponsor' | 'intervention' | 'arms' | 'primaryEndpoint' | 'enrollment' | 'eligibility'
+  | 'age' | 'sex' | 'design' | 'startDate' | 'primaryCompletionDate' | 'completionDate' | 'lastUpdatePostDate' | 'locations';
 
 export interface FieldDef {
   key: FieldKey;
@@ -47,6 +50,7 @@ export interface FieldDef {
 export const COMPARE_FIELDS: FieldDef[] = [
   { key: 'phase', label: 'Phase', source: 'designModule.phases' },
   { key: 'status', label: 'Recruitment status', source: 'statusModule.overallStatus' },
+  { key: 'resultsPosted', label: 'Results posted', source: 'hasResults' },
   { key: 'sponsor', label: 'Lead sponsor', source: 'sponsorCollaboratorsModule.leadSponsor' },
   { key: 'intervention', label: 'Intervention', source: 'armsInterventionsModule.interventions' },
   { key: 'arms', label: 'Study arms', source: 'armsInterventionsModule.armGroups' },
@@ -55,11 +59,16 @@ export const COMPARE_FIELDS: FieldDef[] = [
   { key: 'sex', label: 'Sex', source: 'eligibilityModule.sex' },
   { key: 'design', label: 'Study design', source: 'designModule.studyType / designInfo' },
   { key: 'primaryEndpoint', label: 'Primary outcome (endpoint)', source: 'outcomesModule.primaryOutcomes.measure / timeFrame' },
-  { key: 'startDate', label: 'Start date', source: 'statusModule.startDateStruct' },
-  { key: 'completionDate', label: 'Completion date', source: 'statusModule.completionDateStruct' },
+  { key: 'startDate', label: 'Start date', source: 'statusModule.startDateStruct.date' },
+  { key: 'primaryCompletionDate', label: 'Primary completion date', source: 'statusModule.primaryCompletionDateStruct.date' },
+  { key: 'completionDate', label: 'Completion date', source: 'statusModule.completionDateStruct.date' },
+  { key: 'lastUpdatePostDate', label: 'Last update posted', source: 'statusModule.lastUpdatePostDateStruct.date' },
   { key: 'locations', label: 'Locations', source: 'contactsLocationsModule.locations' },
   { key: 'eligibility', label: 'Eligibility criteria', source: 'eligibilityModule.eligibilityCriteria' },
 ];
+
+/** The report table and briefing insights must always use the same field list. */
+export const CONCISE_COMPARE_FIELDS = COMPARE_FIELDS.filter((f) => f.key !== 'eligibility' && f.key !== 'locations');
 
 const tidy = (v?: string | null) => (v ?? '').replace(/_/g, ' ').trim();
 const title = (v?: string | null) => {
@@ -76,6 +85,7 @@ export function fieldValue(t: CompareTrial, key: FieldKey): string | null {
       return (t.phase ?? []).includes('NA') ? 'Not applicable' : null;
     }
     case 'status': return title(t.status) || null;
+    case 'resultsPosted': return typeof t.resultsPosted === 'boolean' ? (t.resultsPosted ? 'Yes' : 'No') : null;
     case 'sponsor': {
       const n = t.leadSponsor?.name?.trim();
       if (!n) return null;
@@ -118,7 +128,9 @@ export function fieldValue(t: CompareTrial, key: FieldKey): string | null {
       return outcomes.length ? outcomes.join('\n\n') : null;
     }
     case 'startDate': return t.startDate?.trim() || null;
+    case 'primaryCompletionDate': return t.primaryCompletionDate?.trim() || null;
     case 'completionDate': return t.completionDate?.trim() || null;
+    case 'lastUpdatePostDate': return t.lastUpdatePostDate?.trim() || null;
     case 'locations': {
       const n = (t.locations ?? []).length;
       if (!n) return null;

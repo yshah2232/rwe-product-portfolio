@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toggleSelection, fieldValue, fieldDiffers, MAX_COMPARE } from '@/lib/trialCompare';
+import { CONCISE_COMPARE_FIELDS, toggleSelection, fieldValue, fieldDiffers, MAX_COMPARE } from '@/lib/trialCompare';
 
 describe('trial comparison selection', () => {
   it('allows at most four trials', () => {
@@ -14,11 +14,33 @@ describe('trial comparison selection', () => {
 });
 
 describe('trial comparison values', () => {
+  it('includes results status and registry dates in the concise report fields', () => {
+    expect(CONCISE_COMPARE_FIELDS.map((field) => field.key)).toEqual(expect.arrayContaining([
+      'resultsPosted', 'primaryCompletionDate', 'lastUpdatePostDate',
+    ]));
+    expect(CONCISE_COMPARE_FIELDS.map((field) => field.key)).not.toContain('eligibility');
+    expect(CONCISE_COMPARE_FIELDS.map((field) => field.key)).not.toContain('locations');
+  });
   it('keeps missing fields empty instead of filling them', () => {
     expect(fieldValue({ nctId: 'NCT00000001' }, 'enrollment')).toBeNull();
     expect(fieldValue({ nctId: 'NCT00000001' }, 'age')).toBeNull();
     expect(fieldValue({ nctId: 'NCT00000001' }, 'arms')).toBeNull();
     expect(fieldValue({ nctId: 'NCT00000001' }, 'primaryEndpoint')).toBeNull();
+    expect(fieldValue({ nctId: 'NCT00000001' }, 'resultsPosted')).toBeNull();
+    expect(fieldValue({ nctId: 'NCT00000001' }, 'primaryCompletionDate')).toBeNull();
+    expect(fieldValue({ nctId: 'NCT00000001' }, 'lastUpdatePostDate')).toBeNull();
+  });
+  it('reports the registry results flag and dates without inferring missing values', () => {
+    const completed = {
+      nctId: 'NCT03548935',
+      resultsPosted: true,
+      primaryCompletionDate: '2020-03-30',
+      lastUpdatePostDate: '2021-11-19',
+    };
+    expect(fieldValue(completed, 'resultsPosted')).toBe('Yes');
+    expect(fieldValue({ nctId: 'NCT03811561', resultsPosted: false }, 'resultsPosted')).toBe('No');
+    expect(fieldValue(completed, 'primaryCompletionDate')).toBe('2020-03-30');
+    expect(fieldValue(completed, 'lastUpdatePostDate')).toBe('2021-11-19');
   });
   it('shows STEP 1 study structure using the registered arm and primary outcome fields', () => {
     // Source reviewed December 15, 2026:
