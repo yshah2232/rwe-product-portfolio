@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { CONCISE_COMPARE_FIELDS, toggleSelection, fieldValue, fieldDiffers, MAX_COMPARE } from '@/lib/trialCompare';
+import { CONCISE_COMPARE_FIELDS, SCREEN_COMPARE_FIELDS, eligibilityExcerpts, toggleSelection, fieldValue, fieldDiffers, MAX_COMPARE } from '@/lib/trialCompare';
+import registryEligibility from './eligibilityRegistry.fixtures.json';
 
 describe('trial comparison selection', () => {
   it('allows at most four trials', () => {
@@ -14,6 +15,36 @@ describe('trial comparison selection', () => {
 });
 
 describe('trial comparison values', () => {
+  it('keeps the new excerpts on screen without changing the concise PDF fields', () => {
+    expect(SCREEN_COMPARE_FIELDS.map((f) => f.key)).toContain('keyExclusions');
+    expect(CONCISE_COMPARE_FIELDS.map((f) => f.key)).not.toContain('keyExclusions');
+  });
+  it.each(registryEligibility)('preserves every explicitly posted exclusion and exception for $nctId', ({ nctId, criteria }) => {
+    const exclusions = criteria.split('Exclusion Criteria:')[1].trim();
+    expect(fieldValue({ nctId, eligibility: { criteria } }, 'keyExclusions')).toContain(`Exclusion Criteria:\n\n${exclusions}`);
+  });
+  it('does not relabel ECOG and organ function inclusion requirements as exclusions', () => {
+    const criteria = registryEligibility.find((r) => r.nctId === 'NCT02578680')!.criteria;
+    const excerpts = eligibilityExcerpts(criteria)!;
+    const inclusion = excerpts.split('Exclusion Criteria:')[0];
+    expect(inclusion).toContain('Inclusion Criteria (functional requirements):');
+    expect(inclusion).toContain('* Has a performance status of 0 or 1 on the Eastern Cooperative Oncology Group (ECOG) Performance Status.');
+    expect(inclusion).toContain('* Has adequate organ function');
+    expect(inclusion).not.toContain('* Has measurable disease.');
+    expect(inclusion).not.toContain('epidermal growth factor receptor (EGFR)');
+  });
+  it('preserves renal thresholds and malignancy exceptions without interpreting them', () => {
+    const criteria = registryEligibility.find((r) => r.nctId === 'NCT03811561')!.criteria;
+    const excerpts = eligibilityExcerpts(criteria)!;
+    expect(excerpts).toContain('eGFR less than 30 ml/min/1.73 m\\^2');
+    expect(excerpts).toContain('Basal and squamous cell skin cancer and any carcinoma in-situ are allowed');
+  });
+  it('does not classify unlabelled wording or invent missing exclusions', () => {
+    expect(eligibilityExcerpts()).toBeNull();
+    expect(eligibilityExcerpts('')).toBeNull();
+    const criteria = registryEligibility[0].criteria.split('Exclusion Criteria:')[1].trim();
+    expect(eligibilityExcerpts(criteria)).toBeNull();
+  });
   it('includes results status and registry dates in the concise report fields', () => {
     expect(CONCISE_COMPARE_FIELDS.map((field) => field.key)).toEqual(expect.arrayContaining([
       'resultsPosted', 'primaryCompletionDate', 'lastUpdatePostDate',

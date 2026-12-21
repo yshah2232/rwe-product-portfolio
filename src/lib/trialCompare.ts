@@ -39,7 +39,7 @@ export interface CompareTrial {
 
 export type FieldKey =
   | 'phase' | 'status' | 'resultsPosted' | 'sponsor' | 'intervention' | 'arms' | 'primaryEndpoint' | 'enrollment' | 'eligibility'
-  | 'age' | 'sex' | 'design' | 'startDate' | 'primaryCompletionDate' | 'completionDate' | 'lastUpdatePostDate' | 'locations';
+  | 'age' | 'sex' | 'design' | 'startDate' | 'primaryCompletionDate' | 'completionDate' | 'lastUpdatePostDate' | 'locations' | 'keyExclusions';
 
 export interface FieldDef {
   key: FieldKey;
@@ -69,6 +69,36 @@ export const COMPARE_FIELDS: FieldDef[] = [
 
 /** The report table and briefing insights must always use the same field list. */
 export const CONCISE_COMPARE_FIELDS = COMPARE_FIELDS.filter((f) => f.key !== 'eligibility' && f.key !== 'locations');
+
+/** Screen only until the report extension is approved. */
+export const SCREEN_COMPARE_FIELDS: FieldDef[] = [
+  ...COMPARE_FIELDS.slice(0, -1),
+  { key: 'keyExclusions', label: 'Key exclusions and functional requirements', source: 'eligibilityModule.eligibilityCriteria' },
+  ...COMPARE_FIELDS.slice(-1),
+];
+
+/** Keep the full explicitly labelled exclusion section, including exceptions.
+ * Functional requirements can be inclusion criteria, so retain that label.
+ * No clinical rule inference or unlabeled text classification is performed. */
+export function eligibilityExcerpts(criteria?: string): string | null {
+  if (!criteria?.trim()) return null;
+  const heading = /^[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*)?(Inclusion|Exclusion) Criteria(?:\*\*)?[ \t]*:[ \t]*(?:\*\*)?[ \t]*$/gim;
+  const matches = [...criteria.matchAll(heading)];
+  const excerpts: string[] = [];
+  matches.forEach((match, index) => {
+    const body = criteria.slice(match.index! + match[0].length, matches[index + 1]?.index ?? criteria.length).trim();
+    if (!body) return;
+    if (match[1].toLowerCase() === 'exclusion') {
+      excerpts.push(`Exclusion Criteria:\n\n${body}`);
+    } else {
+      const items = body.split(/\n(?=[ \t]*(?:\* |[-•] |\d+[.)] ))/);
+      // EGFR (tumor receptor) is not eGFR (renal filtration).
+      const functional = items.filter((item) => /\b(?:ECOG|Eastern Cooperative Oncology Group|performance status|organ function|renal|kidney|hepatic|liver|creatinine|bilirubin|neutrophil|platelet|haemoglobin|hemoglobin|glomerular filtration)\b/i.test(item) || /\beGFR\b/.test(item));
+      if (functional.length) excerpts.push(`Inclusion Criteria (functional requirements):\n\n${functional.join('\n')}`);
+    }
+  });
+  return excerpts.length ? excerpts.join('\n\n') : null;
+}
 
 const tidy = (v?: string | null) => (v ?? '').replace(/_/g, ' ').trim();
 const title = (v?: string | null) => {
@@ -137,6 +167,7 @@ export function fieldValue(t: CompareTrial, key: FieldKey): string | null {
       const countries = t.countries?.length ? t.countries : Array.from(new Set((t.locations ?? []).map((l) => l.country).filter(Boolean) as string[]));
       return `${n} site${n === 1 ? '' : 's'}${countries.length ? ` · ${countries.join(', ')}` : ''}`;
     }
+    case 'keyExclusions': return eligibilityExcerpts(t.eligibility?.criteria);
     case 'eligibility': return t.eligibility?.criteria?.trim() || null;
   }
 }

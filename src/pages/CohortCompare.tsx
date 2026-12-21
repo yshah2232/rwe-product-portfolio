@@ -18,7 +18,7 @@ import type { ReportPopulation } from '@/lib/reportContext';
 import { usePlainMode } from '@/contexts/PlainModeContext';
 import { useSeo } from '@/hooks/useSeo';
 import {
-  COMPARE_FIELDS, CompareTrial, MAX_COMPARE, MIN_COMPARE, fieldDiffers, fieldValue,
+  SCREEN_COMPARE_FIELDS, CompareTrial, MAX_COMPARE, MIN_COMPARE, fieldDiffers, fieldValue,
 } from '@/lib/trialCompare';
 
 const DETAIL_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ctg-trial-detail`;
@@ -137,13 +137,14 @@ const CohortCompare = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {COMPARE_FIELDS.map((f) => {
+                    {SCREEN_COMPARE_FIELDS.map((f) => {
                       const diff = fieldDiffers(loaded, f.key);
                       if (onlyDiff && !diff) return null;
                       return (
                         <tr key={f.key} className={`border-t border-border ${diff ? 'bg-primary/5' : ''}`}>
                           <th scope="row" className={`sticky left-0 z-10 text-left p-3 align-top font-semibold text-foreground ${diff ? 'bg-accent border-l-4 border-l-primary' : 'bg-card'}`}>
                             {f.label}
+                            {f.key === 'keyExclusions' && <p className="mt-2 text-[11px] font-normal text-muted-foreground">Exact registry excerpts, not a clinical summary. Includes the labelled exclusion section and identified functional inclusion requirements. Review full eligibility below.</p>}
                             {diff && <Badge variant="outline" className="ml-1 mt-1 text-[10px] h-5 py-0 border-primary text-primary">Differs</Badge>}
                             <Tooltip>
                               <TooltipTrigger asChild>
@@ -162,14 +163,14 @@ const CohortCompare = () => {
                             return (
                               <td key={t.nctId} className="p-3 align-top text-foreground">
                                 {v == null ? (
-                                  <span className="italic text-muted-foreground">Not reported on record</span>
+                                  <span className="italic text-muted-foreground">{f.key === 'keyExclusions' ? (t.eligibility?.criteria?.trim() ? 'Relevant labelled excerpts could not be identified. Review full eligibility criteria below.' : 'Eligibility criteria not reported on record.') : 'Not reported on record'}</span>
                                 ) : f.key === 'eligibility' ? (
                                   <details>
                                     <summary className="cursor-pointer text-primary text-[12px]">View criteria ({v.length.toLocaleString()} characters)</summary>
                                     <p className="mt-2 whitespace-pre-line text-[12px] max-h-80 overflow-y-auto">{v}</p>
                                   </details>
                                 ) : (
-                                  <span className={`break-words ${f.key === 'arms' || f.key === 'primaryEndpoint' ? 'whitespace-pre-line' : ''}`}>{v}</span>
+                                  <span className={`break-words ${f.key === 'arms' || f.key === 'primaryEndpoint' || f.key === 'keyExclusions' ? 'whitespace-pre-line' : ''}`}>{v}</span>
                                 )}
                               </td>
                             );
