@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { reportInsights, populationPercent } from '@/lib/reportContext';
+import registryEligibility from './eligibilityRegistry.fixtures.json';
 
 describe('report observations', () => {
+  it('includes excerpt differences in report takeaways without counting full eligibility separately', () => {
+    const trials = registryEligibility.filter((r) => ['NCT02578680', 'NCT03811561'].includes(r.nctId)).map((r) => ({ nctId: r.nctId, eligibility: { criteria: r.criteria } }));
+    const result = reportInsights(trials);
+    expect(result.differenceCount).toBe(1);
+    expect(result.items[1].text).toContain('Key exclusions and functional requirements');
+    expect(result.items[1].source).toBe('eligibilityModule.eligibilityCriteria');
+  });
   it('counts only differences in concise fields without inventing missing enrollment', () => {
     const result = reportInsights([{ nctId: 'NCT00000001', status: 'RECRUITING' }, { nctId: 'NCT00000002', status: 'COMPLETED' }]);
     expect(result.trialCount).toBe(2);

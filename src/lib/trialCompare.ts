@@ -64,18 +64,15 @@ export const COMPARE_FIELDS: FieldDef[] = [
   { key: 'completionDate', label: 'Completion date', source: 'statusModule.completionDateStruct.date' },
   { key: 'lastUpdatePostDate', label: 'Last update posted', source: 'statusModule.lastUpdatePostDateStruct.date' },
   { key: 'locations', label: 'Locations', source: 'contactsLocationsModule.locations' },
+  { key: 'keyExclusions', label: 'Key exclusions and functional requirements', source: 'eligibilityModule.eligibilityCriteria' },
   { key: 'eligibility', label: 'Eligibility criteria', source: 'eligibilityModule.eligibilityCriteria' },
 ];
 
 /** The report table and briefing insights must always use the same field list. */
 export const CONCISE_COMPARE_FIELDS = COMPARE_FIELDS.filter((f) => f.key !== 'eligibility' && f.key !== 'locations');
 
-/** Screen only until the report extension is approved. */
-export const SCREEN_COMPARE_FIELDS: FieldDef[] = [
-  ...COMPARE_FIELDS.slice(0, -1),
-  { key: 'keyExclusions', label: 'Key exclusions and functional requirements', source: 'eligibilityModule.eligibilityCriteria' },
-  ...COMPARE_FIELDS.slice(-1),
-];
+/** Screen and report share the same registry excerpt definition. */
+export const SCREEN_COMPARE_FIELDS = COMPARE_FIELDS;
 
 /** Keep the full explicitly labelled exclusion section, including exceptions.
  * Functional requirements can be inclusion criteria, so retain that label.

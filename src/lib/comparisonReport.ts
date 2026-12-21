@@ -124,7 +124,8 @@ export async function buildComparisonReport(trials: CompareTrial[], population?:
   y -= 4;
   const fields = CONCISE_COMPARE_FIELDS;
   const col = (width - 130) / trials.length;
-  table(['Registry field', ...trials.map((t) => t.nctId)], fields.map((f) => [f.label, ...trials.map((t) => fieldValue(t, f.key) ?? 'Not reported')]), [130, ...trials.map(() => col)], fields.map((f) => fieldDiffers(trials, f.key)));
+  table(['Registry field', ...trials.map((t) => t.nctId)], fields.map((f) => [f.label, ...trials.map((t) => fieldValue(t, f.key) ?? (f.key === 'keyExclusions' ? (t.eligibility?.criteria?.trim() ? 'Relevant labelled excerpts could not be identified. Review full eligibility on the linked registry record.' : 'Eligibility criteria not reported on record.') : 'Not reported'))]), [130, ...trials.map(() => col)], fields.map((f) => fieldDiffers(trials, f.key)));
+  write('Key exclusions and functional requirements are exact registry excerpts, not a clinical summary. The labelled exclusion section and identified functional inclusion requirements are shown separately. Review full eligibility on the linked registry records; excerpts do not establish eligibility.', 10, font, muted);
 
   const geo = summarizeGeography(trials);
   newPage('03 / Sites and population');

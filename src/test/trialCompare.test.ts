@@ -15,9 +15,10 @@ describe('trial comparison selection', () => {
 });
 
 describe('trial comparison values', () => {
-  it('keeps the new excerpts on screen without changing the concise PDF fields', () => {
+  it('uses the same excerpt field and source on screen and in the concise PDF', () => {
     expect(SCREEN_COMPARE_FIELDS.map((f) => f.key)).toContain('keyExclusions');
-    expect(CONCISE_COMPARE_FIELDS.map((f) => f.key)).not.toContain('keyExclusions');
+    expect(CONCISE_COMPARE_FIELDS.find((f) => f.key === 'keyExclusions')).toEqual(SCREEN_COMPARE_FIELDS.find((f) => f.key === 'keyExclusions'));
+    expect(CONCISE_COMPARE_FIELDS.find((f) => f.key === 'keyExclusions')?.source).toBe('eligibilityModule.eligibilityCriteria');
   });
   it.each(registryEligibility)('preserves every explicitly posted exclusion and exception for $nctId', ({ nctId, criteria }) => {
     const exclusions = criteria.split('Exclusion Criteria:')[1].trim();
