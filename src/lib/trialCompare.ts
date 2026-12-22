@@ -9,6 +9,7 @@ export const MAX_COMPARE = 4;
 export interface CompareTrial {
   nctId: string;
   briefTitle?: string;
+  conditions?: string[];
   status?: string;
   phase?: string[];
   studyType?: string;
