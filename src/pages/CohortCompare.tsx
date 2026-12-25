@@ -4,6 +4,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueries } from '@tanstack/react-query';
+import { fetchEnrolledDemographics, postedResultsReady, type PostedResultsSnapshot } from '@/lib/enrolledDemographics';
 import { ArrowLeft, ExternalLink, Loader2, Info, Download } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -58,16 +60,30 @@ const CohortCompare = () => {
   }, [ncts, termsAccepted]);
 
   const loaded = useMemo(() => slots.flatMap((slot) => slot.data ? [slot.data] : []), [slots]);
+  const results = useQueries({ queries: loaded.map((t) => ({
+    queryKey: ['posted-enrollment', t.nctId],
+    queryFn: ({ signal }: { signal: AbortSignal }) => fetchEnrolledDemographics(t.nctId, signal),
+    enabled: termsAccepted && !loading,
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+  })) });
+  const resultsVersion = results.map((r) => `${r.status}:${r.dataUpdatedAt}:${r.errorUpdatedAt}`).join(',');
+  const demographics: PostedResultsSnapshot = useMemo(() => Object.fromEntries(loaded.map((t, i) => [t.nctId,
+    results[i].isError ? { status: 'error' } : results[i].data ? { status: 'ok', data: results[i].data } : { status: 'loading' },
+  ])), [loaded, resultsVersion]);
+  const allRecordsLoaded = !loading && loaded.length === ncts.length && ncts.every((id) => loaded.some((t) => t.nctId === id));
+  const demographicsReady = postedResultsReady(ncts, demographics);
   useEffect(() => {
     let cancelled = false;
     setReport(null);
     setReportError(false);
-    if (termsAccepted && !loading && loaded.length >= MIN_COMPARE && population && !population.loading) {
-      buildComparisonReport(loaded, population).then((bytes) => { if (!cancelled) setReport(bytes); })
+    if (termsAccepted && allRecordsLoaded && demographicsReady && loaded.length >= MIN_COMPARE && population && !population.loading) {
+      buildComparisonReport(loaded, population, demographics).then((bytes) => { if (!cancelled) setReport(bytes); })
         .catch(() => { if (!cancelled) setReportError(true); });
     }
     return () => { cancelled = true; };
-  }, [loading, loaded, population, termsAccepted]);
+  }, [allRecordsLoaded, demographicsReady, demographics, loaded, population, termsAccepted]);
   const back = '/search-registry';
 
   if (ncts.length < MIN_COMPARE) {
@@ -98,12 +114,14 @@ const CohortCompare = () => {
             </label>
             <Button
               variant="outline"
-              disabled={!report || loading}
-              onClick={() => { if (report && termsAccepted) { downloadReport(report); setFeedbackOpen(true); } }}
+              disabled={!report || !allRecordsLoaded || !demographicsReady}
+              onClick={() => { if (report && termsAccepted && allRecordsLoaded && demographicsReady) { downloadReport(report); setFeedbackOpen(true); } }}
               className="gap-1.5"
             >
               <Download className="h-3.5 w-3.5" /> Download report (PDF)
             </Button>
+            {!loading && !allRecordsLoaded && <span className="text-sm text-destructive">Report unavailable until every selected record loads. Reload to try again.</span>}
+            {!loading && allRecordsLoaded && !demographicsReady && <span role="status" className="text-sm text-muted-foreground">Waiting for posted results before preparing the report.</span>}
             {reportError && <span role="alert" className="text-sm text-destructive">Report could not be prepared. Reload the records and try again.</span>}
           </div>
         </div>
@@ -198,7 +216,7 @@ const CohortCompare = () => {
               <p className="mt-2 rounded-sm border border-border bg-muted/50 p-3 text-[12px] leading-relaxed text-muted-foreground" data-testid="compare-disclaimer">
                 <strong className="text-foreground">Not medical advice.</strong> This comparison shows registry fields side by side as entered by each sponsor. It does not rank trials, recommend a trial, or say whether anyone is eligible. Records can be incomplete or out of date; confirm details on ClinicalTrials.gov and talk with a qualified clinician or the study team before making any decision. See the <a href="/medical-disclaimer" className="text-primary underline">medical disclaimer</a>.
               </p>
-              {loaded.length > 0 && <EnrolledDemographicsPanel trials={loaded} />}
+              {loaded.length > 0 && <EnrolledDemographicsPanel trials={loaded} state={demographics} />}
               {loaded.length > 0 && <TrialGeographyPanel trials={loaded} onPopulation={setPopulation} />}
               {loaded.length >= MIN_COMPARE && <ComparisonSummary key={`summary:${ncts.join(',')}`} ncts={ncts} population={population} ready={!!population && !population.loading && loaded.length === ncts.length} />}
             </>

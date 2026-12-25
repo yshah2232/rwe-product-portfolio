@@ -3,10 +3,14 @@ import { COMPARE_FIELDS, CONCISE_COMPARE_FIELDS, fieldValue, fieldDiffers, type 
 import { populationPercent, reportInsights, type ReportPopulation } from '@/lib/reportContext';
 import { summarizeGeography } from '@/lib/trialGeography';
 
+import { postedResultsMessage, postedResultsReady, POSTED_RESULTS_SOURCE, type PostedResultsSnapshot } from '@/lib/enrolledDemographics';
+import { prevalenceForConditions } from '@/lib/diseasePrevalence';
+
 export const REPORT_ATTRIBUTION = 'Downloaded from Clinical Trial Diversity Studio';
 
 /** Local, deterministic report. No recipient tracking, AI request or invented findings. */
-export async function buildComparisonReport(trials: CompareTrial[], population?: ReportPopulation): Promise<Uint8Array> {
+export async function buildComparisonReport(trials: CompareTrial[], population?: ReportPopulation, demographics: PostedResultsSnapshot = {}): Promise<Uint8Array> {
+  if (trials.length && !postedResultsReady(trials.map((t) => t.nctId), demographics)) throw new Error('Posted results are still loading');
   const pdf = await PDFDocument.create();
   pdf.setTitle('Trial comparison briefing');
   pdf.setAuthor('Clinical Trial Diversity Studio');
@@ -32,6 +36,7 @@ export async function buildComparisonReport(trials: CompareTrial[], population?:
   const border = token('--border', [210 / 360, .2, .86]);
   let page: PDFPage;
   let y = 0;
+  let continuationLabel = 'Continued';
   const width = 751.89; // A4 landscape with 45 pt margins
   const safe = (text: string) => Array.from(text).map((char) => {
     try { font.encodeText(char); return char; }
@@ -66,7 +71,7 @@ export async function buildComparisonReport(trials: CompareTrial[], population?:
   };
   const write = (value: string, size = 11, face = font, color = ink) => {
     for (const line of lines(value, width, size, face)) {
-      if (y < 66) newPage('Continued');
+      if (y < 66) newPage(continuationLabel);
       text(line, 45, y, size, face, color); y -= size + 5;
     }
     y -= 6;
@@ -127,8 +132,44 @@ export async function buildComparisonReport(trials: CompareTrial[], population?:
   table(['Registry field', ...trials.map((t) => t.nctId)], fields.map((f) => [f.label, ...trials.map((t) => fieldValue(t, f.key) ?? (f.key === 'keyExclusions' ? (t.eligibility?.criteria?.trim() ? 'Relevant labelled excerpts could not be identified. Review full eligibility on the linked registry record.' : 'Eligibility criteria not reported on record.') : 'Not reported'))]), [130, ...trials.map(() => col)], fields.map((f) => fieldDiffers(trials, f.key)));
   write('Key exclusions and functional requirements are exact registry excerpts, not a clinical summary. The labelled exclusion section and identified functional inclusion requirements are shown separately. Review full eligibility on the linked registry records; excerpts do not establish eligibility.', 10, font, muted);
 
+  newPage('03 / Enrollment and prevalence');
+  heading('Who actually enrolled', 'Posted enrollment shares and separate disease prevalence context. Same loaded snapshot as the screen.');
+  write('Different denominators: enrollment shares describe the trial participants in each reported category. Prevalence describes the percentage with disease within a US population group, not that group’s share of disease cases. Source categories, ages, dates and geography may differ. No direct subtraction, representation score or enrollment target is calculated.', 10);
+  for (const t of trials) {
+    continuationLabel = `${t.nctId} / Enrollment and prevalence`;
+    newPage(continuationLabel);
+    write(t.nctId, 18, bold, blue);
+    write(t.briefTitle ?? 'Title not reported', 11);
+    write('Posted enrollment shares', 14, bold, blue);
+    write(`https://clinicaltrials.gov/study/${t.nctId}?tab=results`, 9, font, blue);
+    const state = demographics[t.nctId];
+    const message = postedResultsMessage(state);
+    if (message) write(message, 11);
+    if (state?.status === 'ok') for (const [label, m] of [['Race', state.data.race], ['Ethnicity', state.data.ethnicity]] as const) {
+      if (!m) { if (!message) write(`${label}: usable counts not available on this record.`, 10); continue; }
+      write(`${m.title} (${m.total.toLocaleString('en-US')} participants)`, 12, bold);
+      table(['Posted category', 'Participants', 'Share of reported counts'], m.categories.map((c) => [c.label, c.count.toLocaleString('en-US'), `${(c.share * 100).toFixed(1)}%`]), [width - 310, 140, 170]);
+      y -= 12;
+    }
+    write(`Source: ${POSTED_RESULTS_SOURCE}`, 9, font, muted);
+    newPage(`${t.nctId} / Disease prevalence context`);
+    write('Disease prevalence context', 14, bold, blue);
+    write(`Registry conditions: ${t.conditions?.join('; ') || 'Not reported'}. Sources may cover only part of a combined condition, not the trial’s eligible population.`, 10);
+    const benchmarks = prevalenceForConditions(t.conditions);
+    if (!benchmarks.length) write('No verified prevalence snapshot for the conditions listed on this record. This does not mean disease prevalence is zero.', 10);
+    for (const b of benchmarks) {
+      write(`${b.condition}: ${b.measure}`, 12, bold);
+      write(`${b.population}. Data period: ${b.period}. Historical snapshot, not a current estimate.`, 10);
+      table(['Source population group', 'Prevalence within group'], b.rates.map((r) => [r.group, `${r.percent.toFixed(1)}%`]), [width - 200, 200]);
+      y -= 12;
+      write(b.limitation, 10);
+      write(`${b.sourceName} (${b.sourceYear}): ${b.sourceUrl}`, 9, font, blue);
+    }
+  }
+
+  continuationLabel = 'Continued';
   const geo = summarizeGeography(trials);
-  newPage('03 / Sites and population');
+  newPage('04 / Sites and population');
   heading('Where the listed sites are', 'ClinicalTrials.gov facility listings. Shared facilities may appear once per trial; counts are not unique sites or enrollment.');
   table(['Trial', 'Listed facilities', 'US facilities', 'US state gaps'], geo.trials.map((t) => [t.nctId, t.coverage === 'none_listed' ? 'Not reported' : String(t.totalSites), t.coverage === 'none_listed' ? 'Not reported' : String(t.usSites), t.coverage === 'none_listed' ? 'Not reported' : String(t.usSitesWithoutState)]), [190, 190, 190, width - 570]);
   y -= 20;
@@ -148,7 +189,7 @@ export async function buildComparisonReport(trials: CompareTrial[], population?:
     return [r.state, d?.total_population?.toLocaleString('en-US') ?? 'Not available', populationPercent(d?.pop_hispanic, d?.total_population), populationPercent(d?.pop_black_nh, d?.total_population), populationPercent(d?.pop_asian_nh, d?.total_population), populationPercent(d?.pop_age_65plus, d?.total_population), d?.median_household_income == null ? 'Not reported' : `$${d.median_household_income.toLocaleString('en-US')}`];
   }), [130, 110, 110, 110, 110, 80, width - 650]);
 
-  newPage('04 / Sources and limits');
+  newPage('05 / Sources and limits');
   heading('Evidence you can verify', 'Values reflect the records loaded for this comparison. This is a snapshot, not monitoring of trial changes.');
   write('ClinicalTrials.gov API v2', 14, bold, blue);
   for (const t of trials) write(`${t.nctId}: https://clinicaltrials.gov/study/${t.nctId}`, 10, font, blue);

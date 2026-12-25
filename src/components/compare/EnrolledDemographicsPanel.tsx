@@ -1,10 +1,7 @@
-import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { fetchEnrolledDemographics, type DemoMeasure, type EnrolledDemographics } from '@/lib/enrolledDemographics';
+import { postedResultsMessage, POSTED_RESULTS_SOURCE, type DemoMeasure, type PostedResultsSnapshot } from '@/lib/enrolledDemographics';
 import type { CompareTrial } from '@/lib/trialCompare';
 import { prevalenceForConditions } from '@/lib/diseasePrevalence';
-
-type State = { status: 'loading' } | { status: 'error' } | { status: 'ok'; data: EnrolledDemographics };
 
 const pct = (s: number) => `${(s * 100).toFixed(1)}%`;
 
@@ -24,22 +21,7 @@ function MeasureTable({ m }: { m: DemoMeasure }) {
   );
 }
 
-export function EnrolledDemographicsPanel({ trials }: { trials: CompareTrial[] }) {
-  const [state, setState] = useState<Record<string, State>>({});
-  const key = trials.map((t) => t.nctId).join(',');
-
-  useEffect(() => {
-    const ctrl = new AbortController();
-    setState(Object.fromEntries(trials.map((t) => [t.nctId, { status: 'loading' } as State])));
-    trials.forEach((t) => {
-      fetchEnrolledDemographics(t.nctId, ctrl.signal)
-        .then((data) => setState((s) => ({ ...s, [t.nctId]: { status: 'ok', data } })))
-        .catch(() => { if (!ctrl.signal.aborted) setState((s) => ({ ...s, [t.nctId]: { status: 'error' } })); });
-    });
-    return () => ctrl.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
+export function EnrolledDemographicsPanel({ trials, state }: { trials: CompareTrial[]; state: PostedResultsSnapshot }) {
   return (
     <section className="mt-8 rounded-md border bg-card p-4 sm:p-6" aria-labelledby="enrolled-demo-title">
       <h2 id="enrolled-demo-title" className="text-lg font-semibold">Who actually enrolled</h2>
@@ -61,7 +43,7 @@ export function EnrolledDemographicsPanel({ trials }: { trials: CompareTrial[] }
               ) : s.status === 'error' ? (
                 <p className="text-xs text-destructive">Posted results could not be loaded. Check the record directly.</p>
               ) : !s.data.race && !s.data.ethnicity ? (
-                <p className="text-xs text-muted-foreground">No race or ethnicity results posted for this trial.</p>
+                <p className="text-xs text-muted-foreground">{postedResultsMessage(s)}</p>
               ) : (
                 <div className="space-y-3">
                   {s.data.race && <MeasureTable m={s.data.race} />}
@@ -92,8 +74,8 @@ export function EnrolledDemographicsPanel({ trials }: { trials: CompareTrial[] }
           );
         })}
       </div>
-      <p className="mt-4 text-xs text-muted-foreground">Different denominators: enrollment shares describe the trial participants in each reported category. Prevalence describes the percentage with disease within a US population group, not that group’s share of disease cases. Source race and ethnicity categories, ages, dates and geography may differ from the trial. No direct subtraction, representation score or enrollment target is calculated. Initial source coverage is diabetes and obesity only. This context is not included in the PDF or Mr. Trial.</p>
-      <p className="mt-3 text-[11px] text-muted-foreground">Source: ClinicalTrials.gov API v2, resultsSection.baselineCharacteristicsModule, Total group. Shares use the reported category counts as the denominator.</p>
+      <p className="mt-4 text-xs text-muted-foreground">Different denominators: enrollment shares describe the trial participants in each reported category. Prevalence describes the percentage with disease within a US population group, not that group’s share of disease cases. Source race and ethnicity categories, ages, dates and geography may differ from the trial. No direct subtraction, representation score or enrollment target is calculated. Initial source coverage is diabetes and obesity only. The PDF uses the same loaded results and prevalence context. Mr. Trial does not use this context.</p>
+      <p className="mt-3 text-[11px] text-muted-foreground">Source: {POSTED_RESULTS_SOURCE}</p>
     </section>
   );
 }
