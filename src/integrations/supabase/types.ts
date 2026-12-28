@@ -30,6 +30,7 @@ export type Database = {
           poverty_population: number | null
           source_url: string
         }
+        ComputedFields: never
         Insert: {
           acs_year: number
           expires_at?: string
@@ -85,6 +86,7 @@ export type Database = {
           source_url: string
           total_population: number | null
         }
+        ComputedFields: never
         Insert: {
           acs_year: number
           expires_at?: string
@@ -138,6 +140,7 @@ export type Database = {
           expires_at: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credential_version: string
@@ -158,6 +161,7 @@ export type Database = {
           bucket_key: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           bucket_key: string
@@ -180,6 +184,7 @@ export type Database = {
           source_note: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           clean_value: string
           confidence?: number
@@ -208,6 +213,7 @@ export type Database = {
           plain_mode_default: boolean
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           audience: string
           created_at?: string
@@ -244,6 +250,7 @@ export type Database = {
           sponsor_clean: string | null
           sponsor_raw: string | null
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           brief_title?: string | null
@@ -299,6 +306,7 @@ export type Database = {
           source_url: string
           state_code: string
         }
+        ComputedFields: never
         Insert: {
           county_name: string
           fips: string
@@ -328,6 +336,7 @@ export type Database = {
           source_year: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           confidence?: number
           created_at?: string
@@ -360,7 +369,7 @@ export type Database = {
       }
       eligibility_checks: {
         Row: {
-          checklist: Json
+          checklist: NonNullable<Json>
           created_at: string
           files_count: number
           id: string
@@ -370,8 +379,9 @@ export type Database = {
           session_id: string
           total_bytes: number
         }
+        ComputedFields: never
         Insert: {
-          checklist?: Json
+          checklist?: NonNullable<Json>
           created_at?: string
           files_count?: number
           id?: string
@@ -382,7 +392,7 @@ export type Database = {
           total_bytes?: number
         }
         Update: {
-          checklist?: Json
+          checklist?: NonNullable<Json>
           created_at?: string
           files_count?: number
           id?: string
@@ -404,6 +414,7 @@ export type Database = {
           source_note: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           clean_value: string
           confidence?: number
@@ -433,6 +444,7 @@ export type Database = {
           page_url: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -464,6 +476,7 @@ export type Database = {
           updated_at: string
           vote_count: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           field_type: string
@@ -496,6 +509,7 @@ export type Database = {
           bucket_key: string
           expires_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           bucket_key: string
@@ -527,6 +541,7 @@ export type Database = {
           updated_at: string
           zip3: string | null
         }
+        ComputedFields: never
         Insert: {
           county_fips?: string | null
           county_name?: string | null
@@ -568,12 +583,12 @@ export type Database = {
       plain_language_trials: {
         Row: {
           created_at: string
-          demographics: Json
-          doc_checklist: Json
+          demographics: NonNullable<Json>
+          doc_checklist: NonNullable<Json>
           generated_at: string
           id: string
           is_recruiting: boolean | null
-          journey_steps: Json
+          journey_steps: NonNullable<Json>
           key_numbers: Json | null
           model_used: string
           nct_id: string
@@ -588,14 +603,15 @@ export type Database = {
           source_updated_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          demographics?: Json
-          doc_checklist?: Json
+          demographics?: NonNullable<Json>
+          doc_checklist?: NonNullable<Json>
           generated_at?: string
           id?: string
           is_recruiting?: boolean | null
-          journey_steps?: Json
+          journey_steps?: NonNullable<Json>
           key_numbers?: Json | null
           model_used?: string
           nct_id: string
@@ -612,12 +628,12 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          demographics?: Json
-          doc_checklist?: Json
+          demographics?: NonNullable<Json>
+          doc_checklist?: NonNullable<Json>
           generated_at?: string
           id?: string
           is_recruiting?: boolean | null
-          journey_steps?: Json
+          journey_steps?: NonNullable<Json>
           key_numbers?: Json | null
           model_used?: string
           nct_id?: string
@@ -643,6 +659,7 @@ export type Database = {
           minute_start: string
           purpose: string
         }
+        ComputedFields: never
         Insert: {
           bucket_key: string
           daily_attempts?: number
@@ -668,6 +685,7 @@ export type Database = {
           id: string
           rating: number
         }
+        ComputedFields: never
         Insert: {
           comment?: string
           created_at?: string
@@ -692,6 +710,7 @@ export type Database = {
           search_event_id: string | null
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -732,6 +751,7 @@ export type Database = {
           semantic_score: number | null
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dwell_ms?: number | null
@@ -779,6 +799,7 @@ export type Database = {
           trial_count: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           filter_country_us?: boolean | null
@@ -817,6 +838,7 @@ export type Database = {
           notes: string | null
           query: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expected_concepts?: string[]
@@ -845,6 +867,7 @@ export type Database = {
           retrieval_passes: number | null
           top5_ncts: string[]
         }
+        ComputedFields: never
         Insert: {
           candidates_fetched?: number | null
           case_id: string
@@ -895,6 +918,7 @@ export type Database = {
           used_fallback: boolean | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           candidates_fetched?: number | null
           created_at?: string
@@ -942,6 +966,7 @@ export type Database = {
           seconds_between: number | null
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -990,6 +1015,7 @@ export type Database = {
           testimonial: string | null
           use_case: string | null
         }
+        ComputedFields: never
         Insert: {
           consent_to_show?: boolean | null
           created_at?: string
@@ -1025,6 +1051,7 @@ export type Database = {
           normalized_location_id: string
           poverty_pct: number | null
         }
+        ComputedFields: never
         Insert: {
           barrier_score?: number | null
           cohort_id: string
@@ -1061,6 +1088,7 @@ export type Database = {
           source_note: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           clean_value: string
           confidence?: number
@@ -1088,6 +1116,7 @@ export type Database = {
           state_fips: string
           state_name: string
         }
+        ComputedFields: never
         Insert: {
           source_url?: string
           state_code: string
@@ -1118,6 +1147,7 @@ export type Database = {
           x_norm: number | null
           y_norm: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           element_id?: string | null
@@ -1164,7 +1194,7 @@ export type Database = {
         Returns: boolean
       }
       search_registry_impact: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           positive_feedback_pct: number
           top_queries: Json
