@@ -20,7 +20,7 @@ import type { ReportPopulation } from '@/lib/reportContext';
 import { usePlainMode } from '@/contexts/PlainModeContext';
 import { useSeo } from '@/hooks/useSeo';
 import {
-  SCREEN_COMPARE_FIELDS, CompareTrial, MAX_COMPARE, MIN_COMPARE, fieldDiffers, fieldValue,
+  SCREEN_COMPARE_FIELDS, CompareTrial, MAX_COMPARE, MIN_COMPARE, enrollmentGap, fieldDiffers, fieldValue, recordHistoryUrl,
 } from '@/lib/trialCompare';
 
 const DETAIL_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ctg-trial-detail`;
@@ -181,7 +181,7 @@ const CohortCompare = () => {
                             return (
                               <td key={t.nctId} className="p-3 align-top text-foreground">
                                 {v == null ? (
-                                  <span className="italic text-muted-foreground">{f.key === 'keyExclusions' ? (t.eligibility?.criteria?.trim() ? 'Relevant labelled excerpts could not be identified. Review full eligibility criteria below.' : 'Eligibility criteria not reported on record.') : 'Not reported on record'}</span>
+                                  <span className="italic text-muted-foreground">{f.key === 'keyExclusions' ? (t.eligibility?.criteria?.trim() ? 'Relevant labelled excerpts could not be identified. Review full eligibility criteria below.' : 'Eligibility criteria not reported on record.') : enrollmentGap(t, f.key) ?? 'Not reported on record'}</span>
                                 ) : f.key === 'eligibility' ? (
                                   <details>
                                     <summary className="cursor-pointer text-primary text-[12px]">View criteria ({v.length.toLocaleString()} characters)</summary>
@@ -189,6 +189,11 @@ const CohortCompare = () => {
                                   </details>
                                 ) : (
                                   <span className={`break-words ${f.key === 'arms' || f.key === 'primaryEndpoint' || f.key === 'keyExclusions' ? 'whitespace-pre-line' : ''}`}>{v}</span>
+                                )}
+                                {f.key === 'plannedEnrollment' && v == null && enrollmentGap(t, f.key) && (
+                                  <a href={recordHistoryUrl(t.nctId)} target="_blank" rel="noopener noreferrer" className="mt-1 flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+                                    View record history <ExternalLink className="h-3 w-3" />
+                                  </a>
                                 )}
                               </td>
                             );

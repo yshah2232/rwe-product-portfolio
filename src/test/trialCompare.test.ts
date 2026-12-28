@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CONCISE_COMPARE_FIELDS, SCREEN_COMPARE_FIELDS, eligibilityExcerpts, toggleSelection, fieldValue, fieldDiffers, MAX_COMPARE } from '@/lib/trialCompare';
+import { CONCISE_COMPARE_FIELDS, SCREEN_COMPARE_FIELDS, eligibilityExcerpts, toggleSelection, fieldValue, fieldDiffers, MAX_COMPARE, enrollmentGap } from '@/lib/trialCompare';
 import registryEligibility from './eligibilityRegistry.fixtures.json';
 
 describe('trial comparison selection', () => {
@@ -54,7 +54,8 @@ describe('trial comparison values', () => {
     expect(CONCISE_COMPARE_FIELDS.map((field) => field.key)).not.toContain('locations');
   });
   it('keeps missing fields empty instead of filling them', () => {
-    expect(fieldValue({ nctId: 'NCT00000001' }, 'enrollment')).toBeNull();
+    expect(fieldValue({ nctId: 'NCT00000001' }, 'plannedEnrollment')).toBeNull();
+    expect(fieldValue({ nctId: 'NCT00000001' }, 'actualEnrollment')).toBeNull();
     expect(fieldValue({ nctId: 'NCT00000001' }, 'age')).toBeNull();
     expect(fieldValue({ nctId: 'NCT00000001' }, 'arms')).toBeNull();
     expect(fieldValue({ nctId: 'NCT00000001' }, 'primaryEndpoint')).toBeNull();
@@ -94,8 +95,19 @@ describe('trial comparison values', () => {
     expect(fieldValue(step1, 'arms')).toBe('Semaglutide s.c. 2.4 mg once weekly (Experimental)\nInterventions: Drug: Semaglutide\n\nSemaglutide placebo (Placebo comparator)\nInterventions: Drug: Placebo (semaglutide)');
     expect(fieldValue(step1, 'primaryEndpoint')).toBe('Change in Body Weight (%)\nTime frame: Baseline (week 0) to week 68\n\nParticipants Who Achieve 5 or More Percent Body Weight Reduction (Yes/no)\nTime frame: After week 68');
   });
+  it('never presents an actual enrollment count as the planned target', () => {
+    // Registry values read December 27, 2026 from designModule.enrollmentInfo.
+    const completed = { nctId: 'NCT03548935', enrollment: 1961, enrollmentType: 'ACTUAL' };
+    const ongoing = { nctId: 'NCT03811561', enrollment: 1500, enrollmentType: 'ESTIMATED' };
+    expect(fieldValue(completed, 'actualEnrollment')).toBe('1,961 (Actual)');
+    expect(fieldValue(completed, 'plannedEnrollment')).toBeNull();
+    expect(enrollmentGap(completed, 'plannedEnrollment')).toContain('record history');
+    expect(fieldValue(ongoing, 'plannedEnrollment')).toBe('1,500 (Estimated)');
+    expect(fieldValue(ongoing, 'actualEnrollment')).toBeNull();
+    expect(enrollmentGap(ongoing, 'actualEnrollment')).toContain('estimated target only');
+  });
   it('flags a difference when one trial is missing a value', () => {
-    expect(fieldDiffers([{ nctId: 'a', enrollment: 100 }, { nctId: 'b' }], 'enrollment')).toBe(true);
+    expect(fieldDiffers([{ nctId: 'a', enrollment: 100, enrollmentType: 'ACTUAL' }, { nctId: 'b' }], 'actualEnrollment')).toBe(true);
   });
   it('does not flag identical values', () => {
     expect(fieldDiffers([{ nctId: 'a', status: 'RECRUITING' }, { nctId: 'b', status: 'RECRUITING' }], 'status')).toBe(false);

@@ -39,7 +39,7 @@ export interface CompareTrial {
 }
 
 export type FieldKey =
-  | 'phase' | 'status' | 'resultsPosted' | 'sponsor' | 'intervention' | 'arms' | 'primaryEndpoint' | 'enrollment' | 'eligibility'
+  | 'phase' | 'status' | 'resultsPosted' | 'sponsor' | 'intervention' | 'arms' | 'primaryEndpoint' | 'plannedEnrollment' | 'actualEnrollment' | 'eligibility'
   | 'age' | 'sex' | 'design' | 'startDate' | 'primaryCompletionDate' | 'completionDate' | 'lastUpdatePostDate' | 'locations' | 'keyExclusions';
 
 export interface FieldDef {
@@ -55,7 +55,8 @@ export const COMPARE_FIELDS: FieldDef[] = [
   { key: 'sponsor', label: 'Lead sponsor', source: 'sponsorCollaboratorsModule.leadSponsor' },
   { key: 'intervention', label: 'Intervention', source: 'armsInterventionsModule.interventions' },
   { key: 'arms', label: 'Study arms', source: 'armsInterventionsModule.armGroups' },
-  { key: 'enrollment', label: 'Enrollment', source: 'designModule.enrollmentInfo' },
+  { key: 'plannedEnrollment', label: 'Planned enrollment target', source: 'designModule.enrollmentInfo (type ESTIMATED)' },
+  { key: 'actualEnrollment', label: 'Actual enrollment', source: 'designModule.enrollmentInfo (type ACTUAL)' },
   { key: 'age', label: 'Age range', source: 'eligibilityModule.minimumAge / maximumAge' },
   { key: 'sex', label: 'Sex', source: 'eligibilityModule.sex' },
   { key: 'design', label: 'Study design', source: 'designModule.studyType / designInfo' },
@@ -71,6 +72,9 @@ export const COMPARE_FIELDS: FieldDef[] = [
 
 /** The report table and briefing insights must always use the same field list. */
 export const CONCISE_COMPARE_FIELDS = COMPARE_FIELDS.filter((f) => f.key !== 'eligibility' && f.key !== 'locations');
+
+/** Report source list: the concise fields plus locations, which the site pages use. */
+export const TRACEABILITY_FIELDS = COMPARE_FIELDS.filter((f) => f.key !== 'eligibility');
 
 /** Screen and report share the same registry excerpt definition. */
 export const SCREEN_COMPARE_FIELDS = COMPARE_FIELDS;
@@ -133,9 +137,14 @@ export function fieldValue(t: CompareTrial, key: FieldKey): string | null {
       }).filter(Boolean);
       return groups.length ? groups.join('\n\n') : null;
     }
-    case 'enrollment':
+    case 'plannedEnrollment':
+    case 'actualEnrollment': {
       if (t.enrollment == null) return null;
-      return `${t.enrollment.toLocaleString('en-US')}${t.enrollmentType ? ` (${title(t.enrollmentType)})` : ''}`;
+      const count = t.enrollment.toLocaleString('en-US');
+      if (t.enrollmentType === (key === 'plannedEnrollment' ? 'ESTIMATED' : 'ACTUAL')) return `${count} (${title(t.enrollmentType)})`;
+      if (t.enrollmentType === 'ESTIMATED' || t.enrollmentType === 'ACTUAL') return null;
+      return `Not specified. The record lists ${count} without saying planned or actual.`;
+    }
     case 'age': {
       const min = t.eligibility?.minAge?.trim();
       const max = t.eligibility?.maxAge?.trim();
@@ -168,6 +177,17 @@ export function fieldValue(t: CompareTrial, key: FieldKey): string | null {
     case 'keyExclusions': return eligibilityExcerpts(t.eligibility?.criteria);
     case 'eligibility': return t.eligibility?.criteria?.trim() || null;
   }
+}
+
+export const recordHistoryUrl = (nctId: string) => `https://clinicaltrials.gov/study/${nctId}?tab=history`;
+
+/** Why one enrollment row is empty. The current record holds a single count,
+ *  so an actual count is never presented as the original target. */
+export function enrollmentGap(t: CompareTrial, key: FieldKey): string | null {
+  if (t.enrollment == null) return null;
+  if (key === 'plannedEnrollment' && t.enrollmentType === 'ACTUAL') return 'Not in the current record, which reports actual enrollment. An earlier target may appear in the record history.';
+  if (key === 'actualEnrollment' && t.enrollmentType === 'ESTIMATED') return 'Not reported. The current record gives an estimated target only.';
+  return null;
 }
 
 /** True when at least two trials report a value and those values differ, or

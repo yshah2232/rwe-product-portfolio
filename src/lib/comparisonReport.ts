@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
-import { COMPARE_FIELDS, CONCISE_COMPARE_FIELDS, fieldValue, fieldDiffers, type CompareTrial } from '@/lib/trialCompare';
+import { CONCISE_COMPARE_FIELDS, TRACEABILITY_FIELDS, enrollmentGap, fieldValue, fieldDiffers, recordHistoryUrl, type CompareTrial } from '@/lib/trialCompare';
 import { populationPercent, reportInsights, type ReportPopulation } from '@/lib/reportContext';
 import { summarizeGeography } from '@/lib/trialGeography';
 
@@ -129,7 +129,10 @@ export async function buildComparisonReport(trials: CompareTrial[], population?:
   y -= 4;
   const fields = CONCISE_COMPARE_FIELDS;
   const col = (width - 130) / trials.length;
-  table(['Registry field', ...trials.map((t) => t.nctId)], fields.map((f) => [f.label, ...trials.map((t) => fieldValue(t, f.key) ?? (f.key === 'keyExclusions' ? (t.eligibility?.criteria?.trim() ? 'Relevant labelled excerpts could not be identified. Review full eligibility on the linked registry record.' : 'Eligibility criteria not reported on record.') : 'Not reported'))]), [130, ...trials.map(() => col)], fields.map((f) => fieldDiffers(trials, f.key)));
+  table(['Registry field', ...trials.map((t) => t.nctId)], fields.map((f) => [f.label, ...trials.map((t) => fieldValue(t, f.key) ?? (f.key === 'keyExclusions' ? (t.eligibility?.criteria?.trim() ? 'Relevant labelled excerpts could not be identified. Review full eligibility on the linked registry record.' : 'Eligibility criteria not reported on record.') : enrollmentGap(t, f.key) ?? 'Not reported'))]), [130, ...trials.map(() => col)], fields.map((f) => fieldDiffers(trials, f.key)));
+  y -= 8;
+  write('Each current registry record holds one enrollment count, marked as an estimated target or an actual count. An actual count is not shown as the original target.', 10, font, muted);
+  for (const t of trials.filter((t) => enrollmentGap(t, 'plannedEnrollment'))) write(`Record history for ${t.nctId}: ${recordHistoryUrl(t.nctId)}`, 9, font, blue);
   write('Key exclusions and functional requirements are exact registry excerpts, not a clinical summary. The labelled exclusion section and identified functional inclusion requirements are shown separately. Review full eligibility on the linked registry records; excerpts do not establish eligibility.', 10, font, muted);
 
   newPage('03 / Enrollment and prevalence');
@@ -194,7 +197,7 @@ export async function buildComparisonReport(trials: CompareTrial[], population?:
   write('ClinicalTrials.gov API v2', 14, bold, blue);
   for (const t of trials) write(`${t.nctId}: https://clinicaltrials.gov/study/${t.nctId}`, 10, font, blue);
   write('Field traceability', 13, bold);
-  for (const f of COMPARE_FIELDS.filter((f) => f.key !== 'eligibility')) write(`${f.label}: ${f.source}`, 9, font, muted);
+  for (const f of TRACEABILITY_FIELDS) write(`${f.label}: ${f.source}`, 9, font, muted);
   if (valid.length) {
     write('US Census ACS source queries', 13, bold, blue);
     for (const r of valid) {
