@@ -5,11 +5,12 @@ import { summarizeGeography } from '@/lib/trialGeography';
 
 import { postedResultsMessage, postedResultsReady, POSTED_RESULTS_SOURCE, type PostedResultsSnapshot } from '@/lib/enrolledDemographics';
 import { prevalenceForConditions } from '@/lib/diseasePrevalence';
+import { createTypesetter, fetchSymbolFonts, type SymbolFontBytes } from '@/lib/reportSymbols';
 
 export const REPORT_ATTRIBUTION = 'Downloaded from Clinical Trial Diversity Studio';
 
 /** Local, deterministic report. No recipient tracking, AI request or invented findings. */
-export async function buildComparisonReport(trials: CompareTrial[], population?: ReportPopulation, demographics: PostedResultsSnapshot = {}): Promise<Uint8Array> {
+export async function buildComparisonReport(trials: CompareTrial[], population?: ReportPopulation, demographics: PostedResultsSnapshot = {}, loadSymbolFonts: () => Promise<SymbolFontBytes> = fetchSymbolFonts): Promise<Uint8Array> {
   if (trials.length && !postedResultsReady(trials.map((t) => t.nctId), demographics)) throw new Error('Posted results are still loading');
   const pdf = await PDFDocument.create();
   pdf.setTitle('Trial comparison briefing');
@@ -38,18 +39,15 @@ export async function buildComparisonReport(trials: CompareTrial[], population?:
   let y = 0;
   let continuationLabel = 'Continued';
   const width = 751.89; // A4 landscape with 45 pt margins
-  const safe = (text: string) => Array.from(text).map((char) => {
-    try { font.encodeText(char); return char; }
-    catch { return `[U+${char.codePointAt(0)?.toString(16).toUpperCase()}]`; }
-  }).join('');
+  const type = await createTypesetter(pdf, font, bold, JSON.stringify([trials, population, demographics]), loadSymbolFonts);
   const lines = (text: string, max: number, size = 10, face = font) => {
     const result: string[] = [];
-    for (const para of text.split(/\r?\n/).map(safe)) {
+    for (const para of text.split(/\r?\n/)) {
       let line = '';
       for (const word of para.split(/\s+/)) {
-        if (face.widthOfTextAtSize(`${line} ${word}`.trim(), size) > max && line) { result.push(line); line = ''; }
+        if (type.width(`${line} ${word}`.trim(), size, face) > max && line) { result.push(line); line = ''; }
         for (const char of word) {
-          if (face.widthOfTextAtSize(line + char, size) > max) { result.push(line); line = ''; }
+          if (type.width(line + char, size, face) > max) { result.push(line); line = ''; }
           line += char;
         }
         line += ' ';
@@ -59,7 +57,10 @@ export async function buildComparisonReport(trials: CompareTrial[], population?:
     return result;
   };
   const text = (value: string, x: number, top: number, size = 10, face: PDFFont = font, color = ink) => {
-    page.drawText(safe(value), { x, y: top - size, size, font: face, color });
+    for (const run of type.runs(value, face)) {
+      page.drawText(run.value, { x, y: top - size, size, font: run.face, color });
+      x += run.face.widthOfTextAtSize(run.value, size);
+    }
   };
   const newPage = (section: string) => {
     page = pdf.addPage([841.89, 595.28]);
